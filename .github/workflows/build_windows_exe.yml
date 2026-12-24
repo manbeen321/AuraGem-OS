@@ -1,0 +1,46 @@
+name: Build AuraGem OS Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Windows EXE
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          if ($pkg.scripts -and $pkg.scripts.'build:win') {
+            npm run build:win
+          } elseif ($pkg.scripts -and $pkg.scripts.build) {
+            npm run build
+          } else {
+            npx electron-builder --win portable
+          }
+
+      - name: Upload Windows EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AuraGem-OS-Windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+            release/*.exe
+          if-no-files-found: error
